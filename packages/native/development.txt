@@ -1,0 +1,14 @@
+base-devel
+bun
+direnv
+github-cli
+go
+mold
+perl
+python
+python-defusedxml
+python-packaging
+rustup
+shellcheck
+texinfo
+uv

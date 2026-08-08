@@ -1,0 +1,9 @@
+cursor-bin
+glances
+libdvdcss
+meld
+s-nail
+vlc-plugins-all
+zathura
+zathura-pdf-mupdf
+zen-browser-bin

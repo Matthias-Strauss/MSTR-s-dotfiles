@@ -1,0 +1,11 @@
+cachyos-plymouth-bootanimation
+cachyos-plymouth-theme
+cachyos-snapper-support
+limine
+limine-mkinitcpio-hook
+limine-snapper-sync
+linux-cachyos
+linux-cachyos-headers
+linux-cachyos-lts
+linux-cachyos-lts-headers
+plymouth

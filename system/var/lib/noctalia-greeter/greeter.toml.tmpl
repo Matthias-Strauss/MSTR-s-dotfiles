@@ -1,0 +1,15 @@
+[session]
+default = "Hyprland (uwsm-managed, quiet)"
+
+[keyboard]
+layout = {{ .user.keyboardLayout | default "us" | quote }}
+{{- if and (gt (.greeter.width | int) 0) (gt (.greeter.height | int) 0) (gt (.greeter.scale | float64) 0.0) }}
+
+[output]
+width = {{ .greeter.width }}
+height = {{ .greeter.height }}
+scale = {{ .greeter.scale }}
+{{- end }}
+
+[appearance]
+hide_logo = true

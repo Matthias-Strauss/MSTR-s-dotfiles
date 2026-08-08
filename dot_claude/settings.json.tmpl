@@ -1,0 +1,11 @@
+{
+  "model": "sonnet",
+  "tui": "fullscreen",
+  "theme": "dark",
+  "agentPushNotifEnabled": true{{ if and (has "assistant" .bootstrap.components) (has "noctalia" .bootstrap.components) }},
+  "hooks": {
+    "SessionStart": [{ "matcher": "*", "hooks": [{ "type": "command", "command": "python3 $HOME/.local/share/noctalia/plugins/claude-companion/hooks/pulse.py idle" }] }],
+    "UserPromptSubmit": [{ "matcher": "*", "hooks": [{ "type": "command", "command": "python3 $HOME/.local/share/noctalia/plugins/claude-companion/hooks/pulse.py turn_start" }] }],
+    "Stop": [{ "matcher": "*", "hooks": [{ "type": "command", "command": "python3 $HOME/.local/share/noctalia/plugins/claude-companion/hooks/pulse.py turn_end" }] }]
+  }{{ end }}
+}

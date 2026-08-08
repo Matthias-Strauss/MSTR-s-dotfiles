@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Hyprland (uwsm-managed, quiet)
+Comment=An intelligent dynamic tiling Wayland compositor
+Exec=systemd-cat -t uwsm_start uwsm start -e -D Hyprland hyprland.desktop
+TryExec=uwsm
+DesktopNames=Hyprland
+Type=Application

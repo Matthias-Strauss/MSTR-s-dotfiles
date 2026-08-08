@@ -1,0 +1,36 @@
+{{- if has "development" .bootstrap.components }}
+[credential "https://github.com"]
+	helper =
+	helper = !/usr/bin/gh auth git-credential
+[credential "https://gist.github.com"]
+	helper =
+	helper = !/usr/bin/gh auth git-credential
+{{- end }}
+{{- if or .user.gitName .user.gitEmail }}
+[user]
+{{- if .user.gitName }}
+	name = {{ .user.gitName | quote }}
+{{- end }}
+{{- if .user.gitEmail }}
+	email = {{ .user.gitEmail | quote }}
+{{- end }}
+{{- end }}
+[core]
+	editor = nano
+	excludesfile = {{ joinPath .chezmoi.homeDir ".gitignore_global" | quote }}
+	pager = delta
+[init]
+	defaultBranch = main
+[fetch]
+	prune = true
+[filter "lfs"]
+	clean = git-lfs clean -- %f
+	smudge = git-lfs smudge -- %f
+	process = git-lfs filter-process
+	required = true
+[interactive]
+	diffFilter = delta --color-only
+[delta]
+	navigate = true
+[merge]
+	conflictstyle = diff3

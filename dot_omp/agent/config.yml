@@ -1,0 +1,35 @@
+# OMP global configuration. Credentials and runtime state stay outside chezmoi.
+setupVersion: 1
+symbolPreset: nerd
+
+theme:
+  dark: titanium
+  light: light
+
+modelRoles:
+  default: openai-codex/gpt-5.6-terra:medium
+  smol: openai-codex/gpt-5.6-luna
+
+  slow: openai-codex/gpt-5.6-sol
+  plan: openai-codex/gpt-5.6-sol
+  tiny: openai-codex/gpt-5.6-luna
+
+defaultThinkingLevel: medium
+secrets:
+  enabled: true
+
+providers:
+  webSearchOrder: []
+  tinyModel: lfm2-350m
+  tts: local
+
+stt:
+  enabled: true
+  language: en
+  modelName: parakeet
+
+speechgen:
+  enabled: true
+
+tts:
+  localModel: kokoro

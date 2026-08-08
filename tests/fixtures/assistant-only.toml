@@ -1,0 +1,11 @@
+[bootstrap]
+profile = "custom"
+components = ["core", "development", "assistant"]
+[user]
+gitName = ""
+gitEmail = ""
+keyboardLayout = "us"
+[greeter]
+width = 0
+height = 0
+scale = 0

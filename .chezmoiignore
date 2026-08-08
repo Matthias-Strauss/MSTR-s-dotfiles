@@ -1,0 +1,62 @@
+system/
+packages/
+bootstrap/
+scripts/
+tests/
+bootstrap.sh
+README.md
+LICENSE
+.gitignore
+
+# Runtime and credential material are never chezmoi source targets.
+.claude/
+.config/nchat
+.omp/agent/*
+!.omp/agent/config.yml
+.claude/*
+!.claude/settings.json
+!.claude/CLAUDE.md
+.local/state/noctalia/settings.toml
+.config/foot/themes/noctalia
+.config/hypr/noctalia.lua
+.config/starship.toml
+.config/zathura/zathurarc
+
+{{- $bootstrap := index . "bootstrap" | default dict -}}
+{{- $c := index $bootstrap "components" | default (list "core" "desktop" "noctalia") }}
+{{- if not (has "core" $c) }}
+.gitconfig
+.gitignore_global
+.config/fish
+.config/fastfetch
+.config/paru
+{{- end }}
+{{- if not (has "desktop" $c) }}
+.config/foot
+.config/hypr
+Pictures/Wallpapers
+run_once_after_20-set-papirus-icon-theme.sh
+{{- end }}
+{{- if not (has "noctalia" $c) }}
+.config/cava
+.config/hypr/keybinds.lua
+.config/noctalia
+.config/hypr/keymap-metadata.lua
+run_onchange_after_10-noctalia-plugins.sh
+{{- end }}
+{{- if not (has "greeter" $c) }}
+.config/hypr/first-run-greeter-sync.sh
+{{- end }}
+{{- if not (has "applications" $c) }}
+.config/zathura
+{{- end }}
+{{- if not (has "development" $c) }}
+.cargo
+{{- end }}
+{{- if not (has "neovim" $c) }}
+.config/nvim
+.local/bin/npm
+{{- end }}
+{{- if not (has "assistant" $c) }}
+.claude
+{{- end }}

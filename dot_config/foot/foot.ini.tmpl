@@ -1,0 +1,24 @@
+[main]
+font=MesloLGS Nerd Font Mono:size=10
+pad=25x25
+{{- if has "noctalia" .bootstrap.components }}
+include=~/.config/foot/themes/noctalia
+{{- end }}
+include=~/.config/foot/local.ini
+
+[scrollback]
+lines=10000
+
+[cursor]
+style=beam
+beam-thickness=1.5
+
+[key-bindings]
+scrollback-up-page=Page_Up
+scrollback-down-page=Page_Down
+search-start=Control+Shift+f
+
+[search-bindings]
+cancel=Escape
+find-prev=Shift+F3
+find-next=F3 Control+G

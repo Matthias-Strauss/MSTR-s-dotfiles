@@ -1,0 +1,15 @@
+.claude/
+dot_ssh/
+dot_gnupg/
+dot_aws/
+dot_kube/
+dot_config/gh/
+dot_config/nchat/
+private_dot_netrc
+private_dot_npmrc
+private_dot_pypirc
+dot_omp/agent/*
+!dot_omp/agent/config.yml
+dot_claude/*
+!dot_claude/settings.json.tmpl
+!dot_claude/CLAUDE.md.tmpl

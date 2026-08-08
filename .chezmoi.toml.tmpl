@@ -1,0 +1,13 @@
+{{- $profile := env "CHEZMOI_BOOTSTRAP_PROFILE" | default "portable-desktop" -}}
+{{- $components := env "CHEZMOI_BOOTSTRAP_COMPONENTS" | default "core desktop noctalia" -}}
+[data.bootstrap]
+profile = {{ $profile | quote }}
+components = {{ $components | splitList " " | toToml }}
+[data.user]
+gitName = {{ (env "CHEZMOI_USER_GIT_NAME") | quote }}
+gitEmail = {{ (env "CHEZMOI_USER_GIT_EMAIL") | quote }}
+keyboardLayout = {{ (env "CHEZMOI_USER_KEYBOARD_LAYOUT" | default "us") | quote }}
+[data.greeter]
+width = {{ (env "CHEZMOI_GREETER_WIDTH" | default "0") }}
+height = {{ (env "CHEZMOI_GREETER_HEIGHT" | default "0") }}
+scale = {{ (env "CHEZMOI_GREETER_SCALE" | default "0") }}

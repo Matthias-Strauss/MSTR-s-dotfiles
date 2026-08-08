@@ -1,0 +1,3 @@
+cpupower
+power-profiles-daemon
+sof-firmware

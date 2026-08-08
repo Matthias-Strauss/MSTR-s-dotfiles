@@ -1,0 +1,3 @@
+btop
+cava
+upower

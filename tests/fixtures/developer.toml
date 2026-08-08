@@ -1,0 +1,11 @@
+[bootstrap]
+profile = "developer"
+components = ["core", "desktop", "noctalia", "development", "neovim", "containers"]
+[user]
+gitName = ""
+gitEmail = ""
+keyboardLayout = "us"
+[greeter]
+width = 0
+height = 0
+scale = 0

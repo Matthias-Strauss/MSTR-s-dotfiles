@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Fail open until Noctalia has initialized its catalogs.
+set -uo pipefail
+command -v noctalia >/dev/null 2>&1 || exit 0
+PLUGINS=(blackbartblues/keymap h465855hgg/lyrics noctalia/notes nightwatch75/todo{{ if has "containers" .bootstrap.components }} 8bury/mini-docker{{ end }}{{ if has "assistant" .bootstrap.components }} lowcache/claude-companion{{ end }})
+for id in "${PLUGINS[@]}"; do noctalia msg plugins enable "$id" >/dev/null 2>&1; done
+{{ if has "assistant" .bootstrap.components }}
+link="$HOME/.local/share/noctalia/plugins/claude-companion"
+if [[ -L $link && ! -e $link ]]; then rm -f "$link"; fi
+if [[ ! -e $link ]]; then
+  target=$(find "$HOME/.local/state/noctalia/plugins/materialized" -mindepth 2 -maxdepth 2 -type d -name claude-companion -print -quit 2>/dev/null)
+  if [[ -n $target ]]; then mkdir -p "${link%/*}"; ln -s "$target" "$link"; else echo 'claude-companion: plugin not materialized; log in then re-run chezmoi apply.' >&2; fi
+fi
+{{ end }}

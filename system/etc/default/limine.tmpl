@@ -1,0 +1,3 @@
+ESP_PATH="/boot"
+KERNEL_CMDLINE[default]+="quiet loglevel=3 rw btrfs.device_spec=none rootflags=subvol=/@,noatime root=UUID={{ env "LIMINE_ROOT_UUID" }}{{ if has "laptop-power" .bootstrap.components }} pcie_aspm=force nowatchdog 8250.nr_uarts=0{{ end }}{{ if has "amd-graphics" .bootstrap.components }} amd_pstate=active{{ end }}"
+BOOT_ORDER="*, *lts, *fallback, Snapshots"

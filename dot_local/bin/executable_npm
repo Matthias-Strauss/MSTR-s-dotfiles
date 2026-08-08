@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Minimal npm-compatible shim backed by bun, for Mason.nvim's own npm-based
+# installers (mason-core/installer/managers/npm.lua) -- not a general npm
+# replacement. Mason only ever calls `init`/`install`/`uninstall`; anything
+# else fails loudly instead of silently doing the wrong thing.
+set -euo pipefail
+cmd="${1:-}"; shift || true
+case "$cmd" in
+  init) exec bun init -y ;;
+  install) exec bun install "$@" ;;
+  uninstall) exec bun uninstall "$@" ;;
+  version) echo '{"npm":"0.0.0"}' ;;
+  *)
+    echo "npm-via-bun shim: unsupported command '$cmd' (args: $*)" >&2
+    exit 1
+    ;;
+esac

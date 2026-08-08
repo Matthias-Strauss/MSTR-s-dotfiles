@@ -1,0 +1,169 @@
+# ==========================================
+# AI AGENT & LLM TOOLS
+# ==========================================
+
+# Resources for AI Agent
+0references/
+references/
+
+# BOUCLE FRAMEWORK
+.boucle/
+.broca/
+broca/
+boucle.toml
+identity.toml
+boucle.log
+*.boucle.log
+.boucle_history
+
+# Claude Code
+.claude/
+.claudecode/
+.claudeignore
+
+# OpenAI Codex / CLI
+.codex/
+.openai/
+codex_history/
+.codex
+
+# Cursor
+.cursor/
+.cursorignore
+.cursorrules
+
+# Antigravity (Google)
+.agent/
+.agents/
+_agent/
+_agents/
+brain/
+
+# Generic AI Agent Files
+AGENT.md
+AGENTS.md
+AI.md
+.ai/
+ai_logs/
+ai_history/
+*.prompt
+.prompts/
+custom_instructions.md
+
+# ==========================================
+# AI AGENT & LLM TOOLS
+# ==========================================
+
+# Vide CLI / Gemini CLI
+.vide/
+.vide_history
+.vibe/
+.gemini/
+GEMINI.md
+
+# Claude Code
+.claude/
+.claudecode/
+.claudeignore
+
+# OpenAI Codex / CLI
+.codex/
+.openai/
+codex_history/
+
+# Cursor
+.cursor/
+.cursorignore
+.cursorrules
+
+# Antigravity (Google)
+.agent/
+.agents/
+_agent/
+_agents/
+brain/
+
+# Generic AI Agent Files
+AGENT.md
+AGENTS.md
+AI.md
+.ai/
+ai_logs/
+ai_history/
+*.prompt
+.prompts/
+custom_instructions.md
+system_promt.md
+
+# ==========================================
+# SYSTEM & SENSITIVE DATA
+# ==========================================
+.DS_Store
+Thumbs.db
+.env
+.env.*
+
+# ==========================================
+# SENSITIVE DATA (Crucial for Agents!)
+# ==========================================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+auth.json
+
+# ==========================================
+# SYSTEM & OS FILES (Good Practice)
+# ==========================================
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+.fuse_hidden
+.directory
+.Trash-*
+
+# ==========================================
+# IDE & EDITOR CONFIGS
+# ==========================================
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+.project
+.settings/
+
+# ==========================================
+# GENERIC AI AGENT FILES
+# ==========================================
+AGENT.md
+AGENTS.md
+AI.md
+.ai/
+ai_logs/
+ai_history/
+*.prompt
+.prompts/
+custom_instructions.md
+.mcp/
+
+# ==========================================
+# SYSTEM & SENSITIVE (Good Practice)
+# ==========================================
+.DS_Store
+Thumbs.db
+.env
+.env.*
+!.env.example
+node_modules/
+__pycache__/
+*.log

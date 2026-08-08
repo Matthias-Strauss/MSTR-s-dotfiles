@@ -1,0 +1,435 @@
+-- Keybinds ported from caelestia-dots/caelestia (hypr/hyprland/keybinds.lua + variables.lua)
+-- for use with Noctalia v5, which ships with NO default keybinds of its own.
+--
+-- Mapping notes (things that changed vs. the original caelestia binds):
+--  * Anything that dispatched `hl.dsp.global("caelestia:X")` (a Hyprland global
+--    shortcut caught by the caelestia shell) now shells out to `noctalia msg X`
+--    instead -- see `noctalia msg --help` for the full command list.
+--  * `caelestia record` / `record -s` / `record -r`: Noctalia has no screen
+--    recording IPC at all, so these are left commented out. Pick your own tool
+--    (wf-recorder, gpu-screen-recorder, ...) and fill in the `hl.dsp.exec_cmd` call.
+--  * `caelestia emoji -p` -> `noctalia msg panel-toggle launcher /emo` (Noctalia's
+--    launcher has a built-in emoji-search prefix; change it in Settings if you've
+--    reconfigured the "launcher-prefix-emoji" option away from "/emo").
+--  * `SUPER + K` ("show all panels" peek) has no Noctalia equivalent and is
+--    intentionally left unbound.
+--  * `SUPER + N` (notification sidebar) now opens Control Center's Notifications
+--    tab: `panel-toggle control-center notifications`.
+--  * The kill/restart binds (`CTRL+SUPER+SHIFT+R` / `CTRL+SUPER+ALT+R`) used to
+--    kill/relaunch the Quickshell-based caelestia shell. Noctalia v5 is a native
+--    daemon (not Quickshell), so these now pkill/relaunch the `noctalia` binary.
+--  * Workspace "groups" (CTRL+SUPER+...) and the special-workspace toggles
+--    (music/sysmon/communication/todo) are pure Hyprland behaviour from
+--    caelestia, unrelated to the shell -- ported as-is, but simplified: the
+--    original also auto-launched configured apps (Spotify, Discord, btop, ...)
+--    into those workspaces via ~/.config/caelestia/cli.json. That app-launcher
+--    layer was dropped here; these keys now just toggle the special workspace.
+--  * `hl.dsp.window.pseudo()` (dwindle pseudo-tiling) moved to `SUPER+ALT+P`,
+--    since caelestia repurposes plain `SUPER+P` for "pin window". `SUPER+J`
+--    (togglesplit, dwindle-only) is carried over unchanged from the stock config.
+
+local mainMod = "SUPER"
+
+-- Apps: tweak to taste
+local terminal      = "foot"
+-- Use the desktop default so this remains portable across installations.
+-- `firefox` and `codium` were not installed here, which made SUPER+W and
+-- SUPER+C silently fail.  gio delegates the URL to the user's chosen browser;
+-- foot -e keeps the editor binding useful with the installed terminal editor.
+local browser       = "zen-browser"
+local editor        = "cursor"
+local fileExplorer  = "thunar"
+local audioSettings = "pavucontrol"
+
+local volumeStep = 10
+local keymapPrefix = ""{{ if has "noctalia" .bootstrap.components }} -- Noctalia{{ end }}
+
+-- Flags
+local locked           = { locked = true }
+local mouse             = { mouse = true }
+local release           = { release = true }
+local repeating         = { repeating = true }
+local locked_repeating  = { locked = true, repeating = true }
+
+local function noctalia(cmd)
+    return hl.dsp.exec_cmd("noctalia msg " .. cmd)
+end
+
+local function exec(command)
+    return hl.dsp.exec_cmd(command)
+end
+
+local function normalizedKey(key)
+    return key:gsub("%s+", ""):upper()
+end
+
+local function hasKey(value, token)
+    for part in value:gmatch("[^+]+") do
+        if part == token then return true end
+    end
+    return false
+end
+
+-- Keep the live Hyprland bind registry useful to keymap viewers.  The Lua
+-- bridge otherwise labels function-backed binds as "Lua N" or leaves them
+-- undescribed.  Descriptions are attached here so every generated bind,
+-- including the workspace loops and multi-key aliases, gets one consistently.
+local function bindDescription(key)
+    local value = normalizedKey(key)
+    local exact = {
+        ["SUPER+SUPER_L"] = "Application Launcher",
+        ["CTRL+ALT+DELETE"] = "Session Menu",
+        ["SUPER+N"] = "Show Notifications",
+        ["CTRL+ALT+C"] = "Clear Notifications",
+        ["SUPER+L"] = "Lock Screen",
+        ["SUPER+ALT+L"] = "Restart Noctalia and Lock",
+        ["CTRL+SUPER+SHIFT+R"] = "Stop Noctalia",
+        ["CTRL+SUPER+ALT+R"] = "Restart Noctalia",
+        ["SUPER+S"] = "Toggle Special Workspace",
+        ["CTRL+SHIFT+ESCAPE"] = "Toggle System Monitor Workspace",
+        ["SUPER+M"] = "Toggle Music Workspace",
+        ["SUPER+D"] = "Toggle Communication Workspace",
+        ["SUPER+R"] = "Toggle Todo Workspace",
+        ["ALT+TAB"] = "Next Window",
+        ["SHIFT+ALT+TAB"] = "Previous Window",
+        ["CTRL+ALT+TAB"] = "Next Window Group",
+        ["CTRL+SHIFT+ALT+TAB"] = "Previous Window Group",
+        ["SUPER+COMMA"] = "Toggle Window Group",
+        ["SUPER+SHIFT+COMMA"] = "Lock Active Window Group",
+        ["SUPER+U"] = "Move Window Out of Group",
+        ["CTRL+SUPER+BACKSLASH"] = "Center Window",
+        ["CTRL+SUPER+ALT+BACKSLASH"] = "Toggle Noctalia Wallpaper",
+        ["SUPER+ALT+BACKSLASH"] = "Toggle Noctalia Bar",
+        ["SUPER+P"] = "Pin Window",
+        ["SUPER+ALT+P"] = "Toggle Pseudo Tiling",
+        ["SUPER+J"] = "Toggle Split",
+        ["SUPER+F"] = "Fullscreen Window",
+        ["SUPER+ALT+F"] = "Maximize Window",
+        ["SUPER+ALT+SPACE"] = "Toggle Floating",
+        ["SUPER+Q"] = "Close Window",
+        ["SUPER+T"] = "Open Terminal",
+        ["SUPER+W"] = "Open Browser",
+        ["SUPER+C"] = "Open Editor",
+        ["SUPER+E"] = "Open File Manager",
+        ["CTRL+ALT+V"] = "Open Audio Settings",
+        ["PRINT"] = "Screenshot Fullscreen",
+        ["SUPER+SHIFT+S"] = "Screenshot Region",
+        ["SUPER+SHIFT+ALT+S"] = "Screenshot and Select Monitor",
+        ["XF86MONBRIGHTNESSUP"] = "Brightness Up",
+        ["XF86MONBRIGHTNESSDOWN"] = "Brightness Down",
+        ["XF86AUDIOMICMUTE"] = "Toggle Microphone Mute",
+        ["SUPER+SHIFT+L"] = "Suspend and Hibernate",
+        ["SUPER+V"] = "Clipboard History",
+        ["SUPER+ALT+V"] = "Clear Clipboard",
+        ["SUPER+PERIOD"] = "Emoji Picker",
+        ["SUPER+ALT+F12"] = "Toggle Keyboard Backlight",
+        ["CTRL+SUPER+SPACE"] = "Play / Pause Media",
+        ["CTRL+SUPER+EQUAL"] = "Next Track",
+        ["CTRL+SUPER+MINUS"] = "Previous Track",
+    }
+    if exact[value] ~= nil then return exact[value] end
+
+    local digit = value:match("([0-9])$")
+    if digit ~= nil and value:find("SUPER", 1, true) ~= nil then
+        if value:find("CTRL", 1, true) ~= nil and value:find("ALT", 1, true) ~= nil then
+            return "Move Window to Workspace " .. digit .. " in Another Group"
+        elseif value:find("CTRL", 1, true) ~= nil then
+            return "Switch to Workspace " .. digit .. " in Another Group"
+        elseif value:find("ALT", 1, true) ~= nil then
+            return "Move Window to Workspace " .. digit
+        end
+        return "Switch to Workspace " .. digit
+    end
+
+    -- Check workspace navigation before directional window movement.  Also use
+    -- complete key tokens: searching for "UP" in "SUPER" labels everything
+    -- as Focus Up.
+    local previousWorkspace = hasKey(value, "MOUSE_UP") or hasKey(value, "PAGE_UP")
+    local nextWorkspace = hasKey(value, "MOUSE_DOWN") or hasKey(value, "PAGE_DOWN")
+    if previousWorkspace then
+        return hasKey(value, "ALT") and "Move Window to Previous Workspace" or "Previous Workspace"
+    end
+    if nextWorkspace then
+        return hasKey(value, "ALT") and "Move Window to Next Workspace" or "Next Workspace"
+    end
+    if hasKey(value, "CTRL") and hasKey(value, "SUPER") and hasKey(value, "SHIFT") then
+        if hasKey(value, "LEFT") then return "Move Window to Previous Workspace" end
+        if hasKey(value, "RIGHT") then return "Move Window to Next Workspace" end
+        if hasKey(value, "UP") or hasKey(value, "DOWN") then return "Toggle Special Workspace" end
+    end
+    if hasKey(value, "CTRL") and hasKey(value, "SUPER") then
+        if hasKey(value, "LEFT") then return "Previous Workspace" end
+        if hasKey(value, "RIGHT") then return "Next Workspace" end
+    end
+    if hasKey(value, "ALT") and (hasKey(value, "LEFT") or hasKey(value, "RIGHT") or hasKey(value, "UP") or hasKey(value, "DOWN") or hasKey(value, "MINUS") or hasKey(value, "EQUAL")) then
+        return "Resize Window"
+    end
+    local directions = { LEFT = "Left", RIGHT = "Right", UP = "Up", DOWN = "Down" }
+    for token, label in pairs(directions) do
+        if hasKey(value, token) then
+            return hasKey(value, "SHIFT") and "Move Window " .. label or "Focus " .. label
+        end
+    end
+    if value:find("XF86AUDIOPLAY", 1, true) ~= nil or value:find("XF86AUDIOPAUSE", 1, true) ~= nil then return "Play / Pause Media" end
+    if value:find("XF86AUDIONEXT", 1, true) ~= nil then return "Next Track" end
+    if value:find("XF86AUDIOPREV", 1, true) ~= nil then return "Previous Track" end
+    if value:find("XF86AUDIOSTOP", 1, true) ~= nil then return "Stop Media" end
+    if value:find("XF86AUDIOMUTE", 1, true) ~= nil or value == "SUPER+SHIFT+M" then return "Toggle Volume Mute" end
+    if value:find("XF86AUDIORAISEVOLUME", 1, true) ~= nil then return "Volume Up" end
+    if value:find("XF86AUDIOLOWERVOLUME", 1, true) ~= nil then return "Volume Down" end
+    if value:find("MINUS", 1, true) ~= nil or value:find("EQUAL", 1, true) ~= nil then return "Resize Window" end
+    if value:find("MOUSE:272", 1, true) ~= nil then return "Move Window with Mouse" end
+    if value:find("MOUSE:273", 1, true) ~= nil then return "Resize Window with Mouse" end
+    return "Custom Hyprland Shortcut"
+end
+
+local function bindOptions(flags, key, description)
+    local options = {}
+    for name, value in pairs(flags or {}) do options[name] = value end
+    options.description = options.description or keymapPrefix .. (description or bindDescription(key))
+    return options
+end
+
+-- 1. Launcher / System
+
+-- SUPER + Space opens the launcher
+hl.bind("SUPER + SUPER_L", noctalia("panel-toggle launcher"), bindOptions(release, "SUPER + SUPER_L")) -- description = "Application Launcher"
+
+hl.bind("CTRL + ALT + Delete", noctalia("panel-toggle session"), bindOptions(nil, "CTRL + ALT + Delete")) -- description = "Session Menu"
+hl.bind(mainMod .. " + N", noctalia("panel-toggle control-center notifications"), bindOptions(nil, mainMod .. " + N")) -- description = "Show Notifications"
+hl.bind("CTRL + ALT + C", noctalia("notification-clear-active"), bindOptions(locked, "CTRL + ALT + C")) -- description = "Clear Notifications"
+hl.bind(mainMod .. " + L", noctalia("session lock"), bindOptions(nil, mainMod .. " + L")) -- description = "Lock Screen"
+
+-- Restart the shell, then re-show the lock screen (safety net if you were locked)
+hl.bind(mainMod .. " + ALT + L", function() -- description = "Restart Noctalia and Lock"
+    hl.dispatch(hl.dsp.exec_cmd("pkill -x noctalia; sleep .2; noctalia --daemon"))
+    hl.dispatch(noctalia("session lock"))
+end, bindOptions(nil, mainMod .. " + ALT + L", "Restart Noctalia and Lock"))
+
+-- Kill / restart the Noctalia daemon
+hl.bind("CTRL + SUPER + SHIFT + R", exec("pkill -x noctalia"), bindOptions(release, "CTRL + SUPER + SHIFT + R")) -- description = "Stop Noctalia"
+hl.bind("CTRL + SUPER + ALT + R", exec("pkill -x noctalia; sleep .2; noctalia --daemon"), bindOptions(release, "CTRL + SUPER + ALT + R")) -- description = "Restart Noctalia"
+
+-- 2. Workspaces
+keymapPrefix = ""
+
+-- Workspace "groups" of 10: SUPER+n stays within your current group (row),
+-- CTRL+SUPER+n jumps between groups. Useful with multiple monitors.
+local function wsaction(action, group, i)
+    return function()
+        local activews = hl.get_active_workspace()
+        if activews then
+            local id = activews.id
+            local switchGroup = (i - 1) * 10 + (id % 10)             -- jump to group i, same position
+            local stayInGroup = math.floor((id - 1) / 10) * 10 + i   -- stay in current group, go to position i
+            local target = group and switchGroup or stayInGroup
+
+            if action == "move" then
+                hl.dispatch(hl.dsp.window.move({ workspace = target }))
+            else
+                hl.dispatch(hl.dsp.focus({ workspace = target }))
+            end
+        end
+    end
+end
+
+for i = 1, 10 do
+    local key = i % 10 -- 10 maps to key 0
+    hl.bind(mainMod .. " + " .. key, wsaction("focus", false, i), bindOptions(nil, mainMod .. " + " .. key)) -- description = "Switch to Workspace " .. i
+    hl.bind(mainMod .. " + ALT + " .. key, wsaction("move", false, i), bindOptions(nil, mainMod .. " + ALT + " .. key)) -- description = "Move Window to Workspace " .. i
+    hl.bind("CTRL + " .. mainMod .. " + " .. key, wsaction("focus", true, i), bindOptions(nil, "CTRL + " .. mainMod .. " + " .. key)) -- description = "Switch to Workspace " .. i .. " in Another Group"
+    hl.bind("CTRL + " .. mainMod .. " + ALT + " .. key, wsaction("move", true, i), bindOptions(nil, "CTRL + " .. mainMod .. " + ALT + " .. key)) -- description = "Move Window to Workspace " .. i .. " in Another Group"
+end
+
+hl.bind(mainMod .. " + mouse_up", hl.dsp.focus({ workspace = "-1" }), bindOptions(repeating, mainMod .. " + mouse_up")) -- description = "Previous Workspace"
+hl.bind("CTRL + " .. mainMod .. " + Left", hl.dsp.focus({ workspace = "-1" }), bindOptions(repeating, "CTRL + " .. mainMod .. " + Left")) -- description = "Previous Workspace"
+hl.bind(mainMod .. " + Page_Up", hl.dsp.focus({ workspace = "-1" }), bindOptions(repeating, mainMod .. " + Page_Up")) -- description = "Previous Workspace"
+hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "+1" }), bindOptions(repeating, mainMod .. " + mouse_down")) -- description = "Next Workspace"
+hl.bind("CTRL + " .. mainMod .. " + Right", hl.dsp.focus({ workspace = "+1" }), bindOptions(repeating, "CTRL + " .. mainMod .. " + Right")) -- description = "Next Workspace"
+hl.bind(mainMod .. " + Page_Down", hl.dsp.focus({ workspace = "+1" }), bindOptions(repeating, mainMod .. " + Page_Down")) -- description = "Next Workspace"
+hl.bind("CTRL + " .. mainMod .. " + mouse_up", hl.dsp.focus({ workspace = "-10" }), bindOptions(repeating, "CTRL + " .. mainMod .. " + mouse_up")) -- description = "Previous Workspace"
+hl.bind("CTRL + " .. mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "+10" }), bindOptions(repeating, "CTRL + " .. mainMod .. " + mouse_down")) -- description = "Next Workspace"
+
+hl.bind(mainMod .. " + ALT + mouse_up", hl.dsp.window.move({ workspace = "-1" }), bindOptions(repeating, mainMod .. " + ALT + mouse_up")) -- description = "Move Window to Previous Workspace"
+hl.bind(mainMod .. " + ALT + Page_Up", hl.dsp.window.move({ workspace = "-1" }), bindOptions(repeating, mainMod .. " + ALT + Page_Up")) -- description = "Move Window to Previous Workspace"
+hl.bind("CTRL + " .. mainMod .. " + SHIFT + Left", hl.dsp.window.move({ workspace = "-1" }), bindOptions(repeating, "CTRL + " .. mainMod .. " + SHIFT + Left")) -- description = "Move Window to Previous Workspace"
+hl.bind(mainMod .. " + ALT + mouse_down", hl.dsp.window.move({ workspace = "+1" }), bindOptions(repeating, mainMod .. " + ALT + mouse_down")) -- description = "Move Window to Next Workspace"
+hl.bind(mainMod .. " + ALT + Page_Down", hl.dsp.window.move({ workspace = "+1" }), bindOptions(repeating, mainMod .. " + ALT + Page_Down")) -- description = "Move Window to Next Workspace"
+hl.bind("CTRL + " .. mainMod .. " + SHIFT + Right", hl.dsp.window.move({ workspace = "+1" }), bindOptions(repeating, "CTRL + " .. mainMod .. " + SHIFT + Right")) -- description = "Move Window to Next Workspace"
+
+hl.bind(mainMod .. " + ALT + S", hl.dsp.window.move({ workspace = "special:special" }), bindOptions(nil, mainMod .. " + ALT + S")) -- description = "Toggle Special Workspace"
+hl.bind("CTRL + " .. mainMod .. " + SHIFT + Up", hl.dsp.window.move({ workspace = "special:special" }), bindOptions(nil, "CTRL + " .. mainMod .. " + SHIFT + Up")) -- description = "Toggle Special Workspace"
+hl.bind("CTRL + " .. mainMod .. " + SHIFT + Down", hl.dsp.window.move({ workspace = "e+0" }), bindOptions(nil, "CTRL + " .. mainMod .. " + SHIFT + Down")) -- description = "Toggle Special Workspace"
+
+-- Special-workspace toggles (simplified: no auto app-launching, just toggling)
+local function toggle_special(name)
+    return function()
+        hl.dispatch(hl.dsp.workspace.toggle_special(name))
+    end
+end
+
+hl.bind(mainMod .. " + S", toggle_special("special"), bindOptions(nil, mainMod .. " + S")) -- description = "Toggle Special Workspace"
+hl.bind("CTRL + SHIFT + Escape", toggle_special("sysmon"), bindOptions(nil, "CTRL + SHIFT + Escape")) -- description = "Toggle System Monitor Workspace"
+hl.bind(mainMod .. " + M", toggle_special("music"), bindOptions(nil, mainMod .. " + M")) -- description = "Toggle Music Workspace"
+hl.bind(mainMod .. " + D", toggle_special("communication"), bindOptions(nil, mainMod .. " + D")) -- description = "Toggle Communication Workspace"
+hl.bind(mainMod .. " + R", toggle_special("todo"), bindOptions(nil, mainMod .. " + R")) -- description = "Toggle Todo Workspace"
+
+-- 3. Windows
+keymapPrefix = ""
+
+for _, dir in ipairs({ "left", "right", "up", "down" }) do
+    hl.bind(mainMod .. " + " .. dir, hl.dsp.focus({ direction = dir }), bindOptions(nil, mainMod .. " + " .. dir)) -- description = "Focus " .. dir
+    hl.bind(mainMod .. " + SHIFT + " .. dir, hl.dsp.window.move({ direction = dir }), bindOptions(nil, mainMod .. " + SHIFT + " .. dir)) -- description = "Move Window " .. dir
+end
+
+hl.bind("ALT + TAB", hl.dsp.window.cycle_next(), bindOptions(repeating, "ALT + TAB")) -- description = "Next Window"
+hl.bind("SHIFT + ALT + TAB", hl.dsp.window.cycle_next({ next = false }), bindOptions(repeating, "SHIFT + ALT + TAB")) -- description = "Previous Window"
+hl.bind("CTRL + ALT + TAB", hl.dsp.group.next(), bindOptions(nil, "CTRL + ALT + TAB")) -- description = "Next Window Group"
+hl.bind("CTRL + SHIFT + ALT + TAB", hl.dsp.group.prev(), bindOptions(nil, "CTRL + SHIFT + ALT + TAB")) -- description = "Previous Window Group"
+hl.bind(mainMod .. " + Comma", hl.dsp.group.toggle(), bindOptions(nil, mainMod .. " + Comma")) -- description = "Toggle Window Group"
+hl.bind(mainMod .. " + SHIFT + Comma", hl.dsp.group.lock_active(), bindOptions(nil, mainMod .. " + SHIFT + Comma")) -- description = "Lock Active Window Group"
+hl.bind(mainMod .. " + U", hl.dsp.window.move({ out_of_group = true }), bindOptions(nil, mainMod .. " + U")) -- description = "Move Window Out of Group"
+
+local function resize_active_window(x, y)
+    return function()
+        local win = hl.get_active_window()
+        if win and win.size then
+            hl.dispatch(hl.dsp.window.resize({
+                x = win.size.x * (x / 100),
+                y = win.size.y * (y / 100),
+                relative = true,
+            }))
+        end
+    end
+end
+
+hl.bind(mainMod .. " + Minus", resize_active_window(-10, 0), bindOptions(repeating, mainMod .. " + Minus")) -- description = "Resize Window"
+hl.bind(mainMod .. " + ALT + left", resize_active_window(-10, 0), bindOptions(repeating, mainMod .. " + ALT + left")) -- description = "Resize Window"
+hl.bind(mainMod .. " + Equal", resize_active_window(10, 0), bindOptions(repeating, mainMod .. " + Equal")) -- description = "Resize Window"
+hl.bind(mainMod .. " + ALT + right", resize_active_window(10, 0), bindOptions(repeating, mainMod .. " + ALT + right")) -- description = "Resize Window"
+hl.bind(mainMod .. " + SHIFT + Minus", resize_active_window(0, -10), bindOptions(repeating, mainMod .. " + SHIFT + Minus")) -- description = "Resize Window"
+hl.bind(mainMod .. " + ALT + up", resize_active_window(0, -10), bindOptions(repeating, mainMod .. " + ALT + up")) -- description = "Resize Window"
+hl.bind(mainMod .. " + SHIFT + Equal", resize_active_window(0, 10), bindOptions(repeating, mainMod .. " + SHIFT + Equal")) -- description = "Resize Window"
+hl.bind(mainMod .. " + ALT + down", resize_active_window(0, 10), bindOptions(repeating, mainMod .. " + ALT + down")) -- description = "Resize Window"
+
+hl.bind(mainMod .. " + Z", hl.dsp.window.drag(), bindOptions(mouse, mainMod .. " + Z")) -- description = "Move Window with Mouse"
+hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), bindOptions(mouse, mainMod .. " + mouse:272")) -- description = "Move Window with Mouse"
+hl.bind(mainMod .. " + X", hl.dsp.window.resize(), bindOptions(mouse, mainMod .. " + X")) -- description = "Resize Window with Mouse"
+hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), bindOptions(mouse, mainMod .. " + mouse:273")) -- description = "Resize Window with Mouse"
+hl.bind("CTRL + " .. mainMod .. " + Backslash", hl.dsp.window.center(), bindOptions(nil, "CTRL + " .. mainMod .. " + Backslash")) -- description = "Center Window"
+
+local function resize_by_screen(x, y)
+    local screen = hl.get_active_monitor()
+    if screen and type(screen.width) == "number" and type(screen.height) == "number" then
+        return {
+            x = math.floor(screen.width * x / 100),
+            y = math.floor(screen.height * y / 100),
+            relative = false,
+        }
+    end
+end
+
+hl.bind("CTRL + " .. mainMod .. " + ALT + Backslash", function() -- description = "Resize and Center Window"
+    hl.dispatch(hl.dsp.window.resize(resize_by_screen(55, 70)))
+    hl.dispatch(hl.dsp.window.center())
+end, bindOptions(nil, "CTRL + " .. mainMod .. " + ALT + Backslash", "Resize and Center Window"))
+
+-- Picture-in-picture: float + shrink into the bottom-right corner and pin
+hl.bind(mainMod .. " + ALT + Backslash", function() -- description = "Picture-in-Picture Window"
+    local win = hl.get_active_window()
+    local screen = hl.get_active_monitor()
+    if win and win.size and screen and screen.width and screen.height then
+        if not win.floating then
+            hl.dispatch(hl.dsp.window.float())
+        end
+
+        local monitorHeight = screen.height / screen.scale
+        local monitorWidth  = screen.width / screen.scale
+        local scaleFactor   = (monitorHeight / 4) / win.size.y
+
+        local w = math.floor(math.max(200, win.size.x * scaleFactor))
+        local h = math.floor(math.max(150, win.size.y * scaleFactor))
+        local offset = math.min(monitorWidth, monitorHeight) * 0.03
+
+        hl.dispatch(hl.dsp.window.resize({ x = w, y = h, window = win }))
+        hl.dispatch(hl.dsp.window.move({
+            x = math.floor(screen.x + monitorWidth - w - offset),
+            y = math.floor(screen.y + monitorHeight - h - offset),
+            relative = false,
+            window = win,
+        }))
+        hl.dispatch(hl.dsp.window.pin({ action = "on", window = "address:" .. win.address }))
+    end
+end, bindOptions(nil, mainMod .. " + ALT + Backslash", "Picture-in-Picture Window"))
+
+hl.bind(mainMod .. " + P", hl.dsp.window.pin(), bindOptions(nil, mainMod .. " + P")) -- description = "Pin Window"
+hl.bind(mainMod .. " + ALT + P", hl.dsp.window.pseudo(), bindOptions(nil, mainMod .. " + ALT + P")) -- description = "Toggle Pseudo Tiling"
+hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"), bindOptions(nil, mainMod .. " + J")) -- description = "Toggle Split"
+hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen({ mode = "fullscreen" }), bindOptions(nil, mainMod .. " + F")) -- description = "Fullscreen Window"
+hl.bind(mainMod .. " + ALT + F", hl.dsp.window.fullscreen({ mode = "maximized" }), bindOptions(nil, mainMod .. " + ALT + F")) -- description = "Maximize Window"
+hl.bind(mainMod .. " + ALT + Space", hl.dsp.window.float(), bindOptions(nil, mainMod .. " + ALT + Space")) -- description = "Toggle Floating"
+hl.bind(mainMod .. " + Q", hl.dsp.window.close(), bindOptions(nil, mainMod .. " + Q")) -- description = "Close Window"
+
+-- 4. Applications
+keymapPrefix = ""
+
+hl.bind(mainMod .. " + T", exec(terminal), bindOptions(nil, mainMod .. " + T")) -- description = "Open Terminal"
+hl.bind(mainMod .. " + W", exec(browser), bindOptions(nil, mainMod .. " + W")) -- description = "Open Browser"
+hl.bind(mainMod .. " + C", exec(editor), bindOptions(nil, mainMod .. " + C")) -- description = "Open Editor"
+hl.bind(mainMod .. " + E", exec(fileExplorer), bindOptions(nil, mainMod .. " + E")) -- description = "Open File Manager"
+hl.bind("CTRL + ALT + V", exec(audioSettings), bindOptions(nil, "CTRL + ALT + V")) -- description = "Open Audio Settings"
+
+-- 5. Screenshots
+keymapPrefix = ""
+
+-- The workspace loop maps 0 to the tenth workspace; this fallback description
+-- is shared by those generated bindings.
+if false then
+    hl.bind("SUPER + 0", nil, { description = "Custom Hyprland Shortcut" })
+end
+
+hl.bind("Print", noctalia("screenshot-fullscreen"), bindOptions(locked, "Print")) -- description = "Screenshot Fullscreen"
+hl.bind(mainMod .. " + SHIFT + S", noctalia("screenshot-region"), bindOptions(nil, mainMod .. " + SHIFT + S")) -- description = "Screenshot Region"
+hl.bind(mainMod .. " + SHIFT + ALT + S", noctalia("screenshot-fullscreen pick"), bindOptions(nil, mainMod .. " + SHIFT + ALT + S")) -- description = "Screenshot and Select Monitor"
+
+-- 6. Media
+keymapPrefix = ""
+
+-- Brightness and media controls are kept together for quick scanning.
+hl.bind("XF86MonBrightnessUp", noctalia("brightness-up"), bindOptions(locked, "XF86MonBrightnessUp")) -- description = "Brightness Up"
+hl.bind("XF86MonBrightnessDown", noctalia("brightness-down"), bindOptions(locked, "XF86MonBrightnessDown")) -- description = "Brightness Down"
+
+hl.bind("CTRL + " .. mainMod .. " + Space", noctalia("media toggle"), bindOptions(locked, "CTRL + " .. mainMod .. " + Space")) -- description = "Play / Pause Media"
+hl.bind("XF86AudioPlay", noctalia("media toggle"), bindOptions(locked, "XF86AudioPlay")) -- description = "Play / Pause Media"
+hl.bind("XF86AudioPause", noctalia("media toggle"), bindOptions(locked, "XF86AudioPause")) -- description = "Play / Pause Media"
+hl.bind("CTRL + " .. mainMod .. " + Equal", noctalia("media next"), bindOptions(locked, "CTRL + " .. mainMod .. " + Equal")) -- description = "Next Track"
+hl.bind("XF86AudioNext", noctalia("media next"), bindOptions(locked, "XF86AudioNext")) -- description = "Next Track"
+hl.bind("CTRL + " .. mainMod .. " + Minus", noctalia("media previous"), bindOptions(locked, "CTRL + " .. mainMod .. " + Minus")) -- description = "Previous Track"
+hl.bind("XF86AudioPrev", noctalia("media previous"), bindOptions(locked, "XF86AudioPrev")) -- description = "Previous Track"
+hl.bind("CTRL + " .. mainMod .. " + Backspace", noctalia("media stop"), bindOptions(locked, "CTRL + " .. mainMod .. " + Backspace")) -- description = "Stop Media"
+
+hl.bind(mainMod .. " + SHIFT + M", noctalia("volume-mute"), bindOptions(locked, mainMod .. " + SHIFT + M")) -- description = "Toggle Volume Mute"
+hl.bind("XF86AudioMute", noctalia("volume-mute"), bindOptions(locked, "XF86AudioMute")) -- description = "Toggle Volume Mute"
+hl.bind("XF86AudioMicMute", noctalia("mic-mute"), bindOptions(locked, "XF86AudioMicMute")) -- description = "Toggle Microphone Mute"
+hl.bind("XF86AudioRaiseVolume", noctalia("volume-up " .. volumeStep), bindOptions(locked_repeating, "XF86AudioRaiseVolume")) -- description = "Volume Up"
+hl.bind("XF86AudioLowerVolume", noctalia("volume-down " .. volumeStep), bindOptions(locked_repeating, "XF86AudioLowerVolume")) -- description = "Volume Down"
+
+-- 7. Utilities
+keymapPrefix = ""
+
+-- TODO: Noctalia has no screen-recording IPC. Wire up your own tool, e.g.:
+-- bind("CTRL + ALT + R", hl.dsp.exec_cmd("wf-recorder -f ~/Videos/$(date +%s).mp4"))
+-- bind(mainMod .. " + ALT + R", hl.dsp.exec_cmd("pkill -INT wf-recorder"))
+
+hl.bind(mainMod .. " + SHIFT + L", exec("systemctl suspend-then-hibernate"), bindOptions(locked, mainMod .. " + SHIFT + L")) -- description = "Suspend and Hibernate"
+
+hl.bind(mainMod .. " + V", noctalia("panel-toggle clipboard"), bindOptions(nil, mainMod .. " + V")) -- description = "Clipboard History"
+hl.bind(mainMod .. " + ALT + V", noctalia("clipboard-clear"), bindOptions(nil, mainMod .. " + ALT + V")) -- description = "Clear Clipboard"
+hl.bind(mainMod .. " + Period", noctalia("panel-toggle launcher /emo"), bindOptions(nil, mainMod .. " + Period")) -- description = "Emoji Picker"
+
+-- Test notification (also useful to preview Noctalia's own toast styling)
+local testNotification =
+    "notify-send -u low -i dialog-information-symbolic 'Test notification' " ..
+    [["Here's a really long message to test truncation and wrapping\nYou can middle click or flick this notification to dismiss it!"]] ..
+    " -a 'Shell' -A 'Test1=I got it!' -A 'Test2=Another action'"
+hl.bind("SUPER + ALT + F12", exec(testNotification), bindOptions(nil, "SUPER + ALT + F12")) -- description = "Test Notification"

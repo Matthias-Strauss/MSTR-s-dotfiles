@@ -1,0 +1,10 @@
+# Environment notes
+
+## Privileged commands
+
+Claude Code's Bash tool has no TTY; `sudo` cannot prompt there.
+{{ if has "noctalia" .bootstrap.components }}Use `pkexec` when a GUI authentication prompt is appropriate. Noctalia supplies the polkit agent; if it cannot authenticate, hand the privileged command to the user rather than changing sudoers.{{ else }}No GUI authentication agent is assumed. If `pkexec` cannot authenticate, hand the privileged command to the user rather than changing sudoers.{{ end }}
+
+## Shell
+
+The login shell is Fish, while Claude Code executes Bash. Fish launchers that invoke Claude force `SHELL=/bin/bash` so shell-sensitive tools emit Bash syntax.

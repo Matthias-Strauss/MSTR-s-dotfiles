@@ -1,0 +1,27 @@
+[general]
+terminal = "foot"
+
+[bar]
+center = ["clock", "keybinds"{{ if has "assistant" .bootstrap.components }}, "pulse"{{ end }}]
+
+[widget.keybinds]
+enabled = true
+[widget.lyrics]
+enabled = true
+[widget.notes]
+enabled = true
+[widget.todo]
+enabled = true
+{{ if has "assistant" .bootstrap.components }}
+[widget.pulse]
+enabled = true
+{{ end }}
+
+[plugins]
+enabled = ["blackbartblues/keymap", "{{ "h465855hgg" }}/lyrics", "noctalia/notes", "nightwatch75/todo"{{ if has "containers" .bootstrap.components }}, "8bury/mini-docker"{{ end }}{{ if has "assistant" .bootstrap.components }}, "lowcache/claude-companion"{{ end }}]
+
+[dock]
+pinned = [{{ if has "applications" .bootstrap.components }}"zen", "cursor"{{ end }}]
+
+[brightness]
+enable_ddcutil = false
